@@ -1,0 +1,32 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ["3.10", "3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Unit tests
+        run: python -m unittest discover -s tests -v
+      - name: Samples are reproducible
+        run: |
+          python tools/make_samples.py
+          git diff --exit-code samples/
+      - name: Crack the demo challenges
+        run: python -m ciphercrack crack samples/radio_intercept.txt samples/redteam_memo.txt samples/implant_config.hex --no-color -o report.html -j results.json
+      - uses: actions/upload-artifact@v7
+        if: matrix.python == '3.13'
+        with:
+          name: ciphercrack-report
+          path: |
+            report.html
+            results.json
